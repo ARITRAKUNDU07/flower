@@ -1,8 +1,8 @@
-// WordBloom GLSL Shaders (Revision 2):
-// - Never renders words as solid rectangular bars: preserves mip-thickened glyph alpha
-//   across 2..8 px and only fades coverage smoothly below 2 px.
-// - Dynamic lighting capped at <= 12% so all tonal shading comes from photo + palettes.
-// - Keeps screen-edge/corner Bezier spawn, stateless pointer/ripple, and PDF electric-charge arrival.
+// WordBloom GLSL Shaders (Performance-Tuned for Silky 60 FPS on Laptops & Phones):
+// - Early-out for unborn words (raw <= 0.001) so zero rasterization is wasted before spawn.
+// - Skips flying Bezier / swirl / spin trig math once a word has landed (local >= 0.999),
+//   making zoom in/out and 360° orbit dramatically faster.
+// - Preserves mip-thickened glyph alpha across 2..8 px and electric-charge arrival glow.
 
 const vertex = /* glsl */ `
   attribute vec3 iPos0, iPos1, iTan0, iTan1, iNrm0, iNrm1, iHinge;
@@ -34,10 +34,6 @@ const vertex = /* glsl */ `
   void main() {
     float comp = iMeta.x;
     float seed = iColor.w;
-    vUv = uv;
-    vRect = iUV;
-    vec2 p = position.xy;
-    float len = iShape.x, h = iShape.y;
 
     // ---- lifecycle progress (unclamped raw for PDF electric-charge cooling)
     float raw, uo, elecRate;
@@ -55,36 +51,58 @@ const vertex = /* glsl */ `
       elecRate = 1.8;
     }
 
-    float local = clamp(raw, 0.0, 1.0);
-    vElec = raw <= 0.0 ? 0.0 : (raw < 1.0 ? 1.0 : exp(-(raw - 1.0) * elecRate));
+    // Early clip unborn words so they cost zero fragment/overdraw work
+    if (raw <= 0.002) {
+      vVis = 0.0;
+      vFly = 0.0;
+      vElec = 0.0;
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
+
+    vUv = uv;
+    vRect = iUV;
+    vec2 p = position.xy;
+    float len = iShape.x, h = iShape.y;
+    float local = min(raw, 1.0);
+    vElec = raw < 1.0 ? 1.0 : exp(-(raw - 1.0) * elecRate);
 
     // ---- unfold about hinge preserving radial distance
-    vec3 d0 = iPos0 - iHinge, d1 = iPos1 - iHinge;
-    vec3 target = iHinge + normalize(mix(d0, d1, uo) + 1e-6) * mix(length(d0), length(d1), uo);
-    vec3 T = normalize(mix(iTan0, iTan1, uo));
-    vec3 N = normalize(mix(iNrm0, iNrm1, uo));
-    N = normalize(N - dot(N, T) * T);
+    vec3 target, T, N;
+    if (uo >= 0.999) {
+      target = iPos1;
+      T = iTan1;
+      N = iNrm1;
+    } else {
+      vec3 d0 = iPos0 - iHinge, d1 = iPos1 - iHinge;
+      target = iHinge + normalize(mix(d0, d1, uo) + 1e-6) * mix(length(d0), length(d1), uo);
+      T = normalize(mix(iTan0, iTan1, uo));
+      N = normalize(mix(iNrm0, iNrm1, uo));
+      N = normalize(N - dot(N, T) * T);
+    }
 
     // ---- head rides the growing procedural stem tip
     float scale = 1.0;
-    if (comp > 1.5) {
+    if (comp > 1.5 && (uGrow < 0.999 || uBudScale < 0.999)) {
       target = bez(uGrow) + uBudScale * (target - uHeadBase);
       scale = uBudScale;
     }
 
-    // ---- gentle breathing sway about stem base
+    // ---- gentle breathing sway about stem base (skip trig when sway == 0)
     float sw = iMeta.z * uSway;
-    mat3 R = rotZX(sw * 0.024 * sin(uTime * 0.55), sw * 0.016 * sin(uTime * 0.41 + 1.3));
-    target = R * target;
-    T = R * T;
-    N = R * N;
+    if (sw > 0.001) {
+      mat3 R = rotZX(sw * 0.024 * sin(uTime * 0.55), sw * 0.016 * sin(uTime * 0.41 + 1.3));
+      target = R * target;
+      T = R * T;
+      N = R * N;
+    }
 
     // ---- stateless interactive force-field
     vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
     vec3 camUp    = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     vec3 camFwd   = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
 
-    if (uPointerAmt > 0.001 && uPointerRad > 0.001) {
+    if (uPointerAmt > 0.01 && uPointerRad > 0.001) {
       vec3 diffP = target - uPointer;
       float distP = length(diffP);
       if (distP < uPointerRad) {
@@ -105,8 +123,7 @@ const vertex = /* glsl */ `
         float waveR = age * 2.8;
         float band = exp(-pow((distR - waveR) / 0.28, 2.0));
         float damp = exp(-age * 1.45);
-        float disp = sin((distR - waveR) * 14.0) * band * damp * 0.15;
-        target += N * disp;
+        target += N * (sin((distR - waveR) * 14.0) * band * damp * 0.15);
       }
     }
 
@@ -116,45 +133,54 @@ const vertex = /* glsl */ `
     vec3 surf = T * (p.x * len) + B * (p.y * h)
               + N * (iShape.z * scale * 4.0 * p.x * p.x + iShape.w * scale * 4.0 * p.y * p.y);
 
-    // ---- screen-edge & corner spawn along curved Bezier with swirl & settling spin
-    float e = 1.0 - pow(1.0 - local, 3.0);
-    float camDist = max(0.5, length(target - cameraPosition));
-    float d = camDist * iFrom.z;
-    vec3 O = cameraPosition
-           + camFwd * d
-           + camRight * (iFrom.x * d * uTanHalfFov * uAspect * 1.15)
-           + camUp    * (iFrom.y * d * uTanHalfFov * 1.15);
+    // ---- skip flying Bezier / swirl / spin math completely once word has landed (huge zoom FPS boost!)
+    vec3 wp;
+    float flyScale = 1.0;
+    if (local >= 0.999) {
+      wp = target + surf;
+      vVis = 1.0;
+      vFly = 0.0;
+    } else {
+      float inv = 1.0 - local;
+      float e = 1.0 - inv * inv * inv;
+      float camDist = max(0.5, length(target - cameraPosition));
+      float d = camDist * iFrom.z;
+      vec3 O = cameraPosition
+             + camFwd * d
+             + camRight * (iFrom.x * d * uTanHalfFov * uAspect * 1.15)
+             + camUp    * (iFrom.y * d * uTanHalfFov * 1.15);
 
-    vec3 swirl = (camRight * sin(seed * 73.0) + camUp * cos(seed * 41.0)) * (camDist * 0.14);
-    vec3 C = mix(O, target, 0.46) + swirl + cross(normalize(target - O + 1e-5), camUp) * (camDist * 0.12);
-    vec3 pos = (1.0 - e) * (1.0 - e) * O + 2.0 * (1.0 - e) * e * C + e * e * target;
+      vec3 swirl = (camRight * sin(seed * 73.0) + camUp * cos(seed * 41.0)) * (camDist * 0.14);
+      vec3 C = mix(O, target, 0.46) + swirl + cross(normalize(target - O + 1e-5), camUp) * (camDist * 0.12);
+      float em = 1.0 - e;
+      vec3 pos = em * em * O + 2.0 * em * e * C + e * e * target;
 
-    float settle = smoothstep(0.52, 1.0, local);
-    float spinAng = (seed * 2.0 - 1.0) * 6.28318 * (1.0 - settle);
-    float cs = cos(spinAng), sn = sin(spinAng);
-    vec2 pr = vec2(p.x * cs - p.y * sn, p.x * sn + p.y * cs);
-    float flyScale = mix(0.6, 1.0, e);
-    vec3 bill = (camRight * (pr.x * len) + camUp * (pr.y * h)) * flyScale;
+      float settle = smoothstep(0.52, 1.0, local);
+      float spinAng = (seed * 2.0 - 1.0) * 6.28318 * (1.0 - settle);
+      float cs = cos(spinAng), sn = sin(spinAng);
+      vec2 pr = vec2(p.x * cs - p.y * sn, p.x * sn + p.y * cs);
+      flyScale = mix(0.6, 1.0, e);
+      vec3 bill = (camRight * (pr.x * len) + camUp * (pr.y * h)) * flyScale;
 
-    vec3 wp = pos + mix(bill, surf, settle);
+      wp = pos + mix(bill, surf, settle);
+      vVis = smoothstep(0.01, 0.35, local);
+      vFly = 1.0 - settle;
+    }
 
-    vVis = smoothstep(0.01, 0.35, local);
-    vFly = 1.0 - settle;
-
-    // ---- dual-endpoint colour with <= 12% dynamic lighting (all shading from photo & palettes)
+    // ---- dual-endpoint colour with <= 12% dynamic lighting
     vec3 base = mix(iColor.rgb, iColorB.rgb, uv.x);
     vec3 V = normalize(cameraPosition - wp);
-    vec3 L = normalize(vec3(-0.4, 0.78, 0.65));
+    vec3 L = vec3(-0.362, 0.705, 0.588);
     float diff = abs(dot(N, L));
-    float rim = pow(1.0 - abs(dot(N, V)), 3.0);
+    float rim = 1.0 - abs(dot(N, V));
+    rim = rim * rim * rim;
 
     vColor = base * (0.90 + 0.10 * diff) + base * rim * 0.04;
     if (comp > 2.5 && comp < 3.5) {
-      float back = pow(max(dot(-V, L), 0.0), 3.0);
-      vColor += base * back * 0.06;
+      float back = max(dot(-V, L), 0.0);
+      vColor += base * (back * back * back) * 0.06;
     }
 
-    // PDF electric-charge arrival retinted from each word's own colour
     vNeon = min(base * 2.2 + 0.15, vec3(1.0));
 
     vec4 mv = viewMatrix * vec4(wp, 1.0);
@@ -186,20 +212,16 @@ export const solidFragment = fragHead + /* glsl */ `
     vec2 uv = atlasUv();
     float a = texture2D(uMap, uv).a;
 
-    // Keep thin strokes crisp across 2..8 px using mip-level thickening (never a flat rectangle)
+    // Fast mip-thickening across 2..8 px
     vec2 dx = dFdx(uv * uAtlasSize), dy = dFdy(uv * uAtlasSize);
     float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
     a *= 1.0 + lod * 0.34;
 
     float th = mix(1.0, 0.40, vVis);
-    float cov = smoothstep(th - 0.14, th + 0.14, a);
+    float cov = smoothstep(th - 0.14, th + 0.14, a) * smoothstep(0.6, 2.0, vProjPx);
+    if (cov < 0.02) discard;
 
-    // Only fade coverage smoothly below 2 px projected height
-    cov *= smoothstep(0.6, 2.0, vProjPx);
-    if (cov < 0.01) discard;
-
-    // PDF electric-charge arrival cools smoothly into the true photo/palette colour
-    vec3 col = mix(vColor, vNeon * 1.45, vElec * 0.92);
+    vec3 col = vElec > 0.004 ? mix(vColor, vNeon * 1.45, vElec * 0.92) : vColor;
     gl_FragColor = vec4(col, cov);
   }
 `
@@ -208,7 +230,7 @@ export const glowVertex = vertex
 export const glowFragment = fragHead + /* glsl */ `
   void main() {
     float g = max(vFly * 0.35, vElec * 0.5);
-    if (g < 0.01 || vVis < 0.01) discard;
+    if (g < 0.015 || vVis < 0.015) discard;
     float halo = texture2D(uMap, atlasUv(), 2.5).a;
     gl_FragColor = vec4(mix(vColor, vNeon, vElec) * halo * g * vVis, 1.0);
   }

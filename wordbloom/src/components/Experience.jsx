@@ -43,6 +43,11 @@ export default function Experience({
   const flowerGroupRef = useRef(null)
   const pointerWorldRef = useRef(new THREE.Vector3(0, 0, 0))
   const pointerTargetAmt = useRef(0)
+  const isMobile = useMemo(
+    () => typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700,
+    []
+  )
+  const lastVpRef = useRef({ w: 0, h: 0, fov: 0 })
   const raycaster = useMemo(() => new THREE.Raycaster(), [])
   const ndc = useMemo(() => new THREE.Vector2(), [])
   const plane = useMemo(() => new THREE.Plane(), [])
@@ -269,10 +274,17 @@ export default function Experience({
     const clampedDt = Math.min(dt, 0.05)
     uniforms.uTime.value += clampedDt
 
-    // Update viewport/FOV uniforms every frame (for screen-edge spawn & far LOD)
-    uniforms.uTanHalfFov.value = Math.tan(((camera.fov || CONFIG.fov) * Math.PI) / 360)
-    uniforms.uAspect.value = size.width / Math.max(1, size.height)
-    uniforms.uViewportH.value = size.height
+    // Update viewport/FOV uniforms only when size or FOV actually changes
+    const fov = camera.fov || CONFIG.fov
+    const lv = lastVpRef.current
+    if (lv.w !== size.width || lv.h !== size.height || lv.fov !== fov) {
+      lv.w = size.width
+      lv.h = size.height
+      lv.fov = fov
+      uniforms.uTanHalfFov.value = Math.tan((fov * Math.PI) / 360)
+      uniforms.uAspect.value = size.width / Math.max(1, size.height)
+      uniforms.uViewportH.value = size.height
+    }
 
     // Smoothly lerp pointer force-field strength & scale radius with camera distance
     uniforms.uPointer.value.lerp(pointerWorldRef.current, 0.22)
@@ -322,7 +334,7 @@ export default function Experience({
     <>
       <color attach="background" args={['#000000']} />
       {reflectionEnabled && <FloorLighting />}
-      <TypographyFlower ref={flowerGroupRef} atlas={atlas} flower={flower} uniforms={uniforms} />
+      <TypographyFlower ref={flowerGroupRef} atlas={atlas} flower={flower} uniforms={uniforms} showGlow={!free} />
       <ParticleSystem uniforms={uniforms} />
       {reflectionEnabled && <ReflectiveFloor />}
       <CameraController
@@ -332,8 +344,17 @@ export default function Experience({
         onZoomReadout={onZoomReadout}
         controlsApiRef={controlsApiRef}
       />
-      <EffectComposer multisampling={4}>
-        <Bloom mipmapBlur luminanceThreshold={0.9} luminanceSmoothing={0.22} intensity={0.32} radius={0.55} />
+      <EffectComposer multisampling={0}>
+        {!isMobile && (
+          <Bloom
+            mipmapBlur
+            resolutionScale={0.5}
+            luminanceThreshold={0.92}
+            luminanceSmoothing={0.22}
+            intensity={0.28}
+            radius={0.5}
+          />
+        )}
         <Vignette eskil={false} offset={0.28} darkness={0.48} />
       </EffectComposer>
     </>

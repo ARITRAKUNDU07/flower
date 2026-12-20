@@ -289,7 +289,7 @@ export default function App() {
       <div className={`wb-canvas-wrap ${screen === 'canvas' ? 'is-active' : ''}`}>
         {sceneData && (
           <Canvas
-            dpr={[1, 2]}
+            dpr={Math.min(window.innerWidth, window.innerHeight) < 700 ? [1, 1.25] : [1, 1.5]}
             gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }}
             camera={{ fov: CONFIG.fov, near: CONFIG.near, far: CONFIG.far, position: [0, 2, 7] }}
           >

@@ -61,7 +61,9 @@ export default function CameraController({ cam, flower, free, onZoomReadout, con
       // Gently blend orbit target from full-plant midpoint (1x) to bloom center (zoomed in)
       const centerT = THREE.MathUtils.clamp((z - 1.0) / 2.5, 0, 1)
       const desiredTarget = hitPt.copy(framing.center).lerp(flower.centerWorld, centerT)
-      controls.current.target.lerp(desiredTarget, 0.14)
+      if (controls.current.target.distanceToSquared(desiredTarget) > 1e-6) {
+        controls.current.target.lerp(desiredTarget, 0.14)
+      }
       if (Math.abs(z - lastReportedZoom.current) > 0.04) {
         lastReportedZoom.current = z
         onZoomReadout?.(z)
@@ -163,7 +165,8 @@ export default function CameraController({ cam, flower, free, onZoomReadout, con
       ref={controls}
       enabled={free}
       enableDamping
-      dampingFactor={0.07}
+      dampingFactor={0.09}
+      zoomSpeed={0.9}
       enablePan={false}
       zoomToCursor={false}
       autoRotate={false}
