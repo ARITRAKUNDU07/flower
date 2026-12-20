@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WordBloom — Living Typography Flowers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Subtle floating ambient particles for Screen 1 -->
+  <canvas id="bg-particles" aria-hidden="true"></canvas>
+
+  <!-- Main generative flower canvas -->
+  <canvas id="bloom-canvas" aria-label="Interactive WordBloom flower canvas"></canvas>
+
+  <!-- SCREEN 1: Input & Flower Selection -->
+  <main id="screen-input" class="screen-input" aria-label="Create your WordBloom">
+    <div class="vignette" aria-hidden="true"></div>
+
+    <div class="input-shell">
+      <header class="brand">
+        <h1 class="brand-title">WordBloom <span class="brand-glyph">✿</span></h1>
+        <p class="brand-subtitle">Turn a name or sentence into a living flower woven from thousands of your words.</p>
+      </header>
+
+      <section class="prompt-wrap" id="prompt-wrap">
+        <div class="input-glow-box">
+          <input
+            id="word-input"
+            type="text"
+            maxlength="60"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Type a name or a sentence…"
+            aria-label="Type a name or a sentence"
+          />
+          <span id="char-counter" class="char-counter" aria-live="polite">0 / 60</span>
+        </div>
+        <p id="error-msg" class="error-msg" role="alert" aria-live="assertive"></p>
+      </section>
+
+      <section class="flower-picker" aria-label="Choose a flower">
+        <div class="picker-header">
+          <span class="picker-label">Choose your bloom</span>
+          <span id="selected-flower-label" class="picker-selected">None selected</span>
+        </div>
+        <div id="flower-grid" class="flower-grid" role="radiogroup" aria-label="Flower varieties"></div>
+      </section>
+
+      <div class="cta-wrap">
+        <button id="btn-create" class="btn-create" type="button" disabled aria-disabled="true">
+          <span>Create Flower ✿</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- SCREEN 2: Canvas HUD Controls -->
+  <div id="hud" class="hud hidden" aria-label="Canvas controls">
+    <div class="hud-top">
+      <div class="hud-group">
+        <button id="btn-another" class="hud-btn" type="button" title="Return and create another (Esc)">
+          ← Create Another
+        </button>
+        <button id="btn-replay" class="hud-btn" type="button" title="Replay build animation">
+          ↻ Replay Animation
+        </button>
+        <span id="word-badge" class="hud-badge">0 words</span>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-sway" class="hud-btn" type="button" aria-pressed="false" title="Toggle gentle wind sway">
+          ∿ Slow Sway
+        </button>
+        <button id="btn-audio" class="hud-btn" type="button" aria-pressed="false" title="Toggle soft ambient audio">
+          ♪ Sound: Off
+        </button>
+        <button id="btn-export" class="hud-btn hud-btn-primary" type="button" title="Export 4096px PNG">
+          ↓ Download PNG
+        </button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-hint">
+        Scroll or pinch to zoom (up to 40×) · Drag to pan · Click to ripple · Double-click to zoom · Esc to go back
+      </div>
+
+      <div class="hud-right-stack">
+        <canvas id="minimap" class="minimap" width="140" height="140" aria-hidden="true"></canvas>
+        <div class="zoom-controls" aria-label="Zoom controls">
+          <button id="btn-zoom-out" class="zoom-btn" type="button" aria-label="Zoom out">−</button>
+          <span id="zoom-indicator" class="zoom-indicator">1.0×</span>
+          <button id="btn-zoom-in" class="zoom-btn" type="button" aria-label="Zoom in">+</button>
+          <button id="btn-zoom-reset" class="zoom-btn zoom-reset" type="button" title="Reset zoom">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

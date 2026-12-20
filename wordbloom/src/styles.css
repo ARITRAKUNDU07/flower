@@ -1,0 +1,605 @@
+/* WordBloom — Gallery-Grade Aesthetic Pure #000 UI & Frosted Glass HUD */
+
+:root {
+  --bg: #000000;
+  --text: #f6f4f5;
+  --muted: rgba(246, 244, 245, 0.52);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-hi: rgba(255, 255, 255, 0.22);
+  --accent: #e05780;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-ui: 'Jost', 'Noto Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root,
+.wb-root {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------------- Screen 1: Minimal Museum-Gallery Input & Photo Cards ---------------- */
+.wb-input-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 44%, color-mix(in srgb, var(--accent) 11%, transparent) 0%, rgba(0, 0, 0, 0) 70%),
+    #000000;
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              background 0.6s ease;
+}
+
+.wb-input-screen.is-hidden {
+  opacity: 0;
+  transform: translateY(-16px) scale(0.985);
+  pointer-events: none;
+}
+
+.wb-shell {
+  width: 100%;
+  max-width: 880px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+  margin: auto;
+}
+
+.wb-header {
+  text-align: center;
+}
+
+.wb-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.9rem, 6.4vw, 4.7rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.04;
+  color: #ffffff;
+  text-shadow: 0 0 60px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.wb-glyph {
+  display: inline-block;
+  font-size: 0.78em;
+  vertical-align: 0.06em;
+  color: var(--accent);
+  text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 75%, transparent);
+  transition: color 0.4s ease, text-shadow 0.4s ease;
+}
+
+.wb-sub {
+  margin-top: 12px;
+  font-size: clamp(0.88rem, 1.6vw, 1rem);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  max-width: 520px;
+}
+
+.wb-prompt {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wb-input-box {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  background: rgba(14, 14, 18, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 7px 22px 7px 28px;
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.65),
+              0 0 40px color-mix(in srgb, var(--accent) 10%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.wb-input-box:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 75%, #fff);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+              0 0 44px color-mix(in srgb, var(--accent) 32%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.wb-input-box input {
+  flex: 1;
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(1.22rem, 2.4vw, 1.56rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  padding: 10px 12px 10px 0;
+}
+
+.wb-input-box input::placeholder {
+  color: rgba(255, 255, 255, 0.30);
+  font-style: normal;
+  letter-spacing: 0.01em;
+}
+
+.wb-counter {
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(246, 244, 245, 0.40);
+  white-space: nowrap;
+}
+
+.wb-counter.is-near {
+  color: #ffbe3b;
+}
+
+.wb-error {
+  min-height: 20px;
+  margin-top: 8px;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  color: #ff6b8b;
+}
+
+@keyframes wb-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+.wb-prompt.is-shaking {
+  animation: wb-shake 0.4s ease;
+}
+
+/* 3 Large Gallery Flower Cards */
+.wb-grid-wrap {
+  width: 100%;
+  max-width: 780px;
+}
+
+.wb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.wb-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 16px 20px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(20, 20, 26, 0.72) 0%, rgba(10, 10, 14, 0.88) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.3s ease,
+              box-shadow 0.35s ease,
+              background 0.3s ease;
+}
+
+.wb-card:hover,
+.wb-card:focus-visible {
+  transform: translateY(-6px);
+  border-color: color-mix(in srgb, var(--card-color) 50%, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.78),
+              0 0 36px color-mix(in srgb, var(--card-color) 32%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.wb-card.is-selected {
+  transform: translateY(-6px);
+  border-color: var(--card-color);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card-color) 14%, rgba(22, 22, 28, 0.85)) 0%, rgba(10, 10, 14, 0.94) 100%);
+  box-shadow: 0 0 0 1px var(--card-color),
+              0 20px 50px rgba(0, 0, 0, 0.8),
+              0 0 42px color-mix(in srgb, var(--card-color) 48%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.wb-card-photo-wrap {
+  position: relative;
+  width: 138px;
+  height: 138px;
+  border-radius: 18px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--card-color) 28%, #000) 0%, #000 74%);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.wb-card-photo {
+  width: 128px;
+  height: 128px;
+  object-fit: contain;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--card-color) 45%, transparent));
+}
+
+.wb-card:hover .wb-card-photo,
+.wb-card.is-selected .wb-card-photo {
+  transform: scale(1.06);
+}
+
+.wb-card-fallback-glyph {
+  display: none;
+  font-size: 2.3rem;
+  color: var(--card-color);
+  text-shadow: 0 0 18px var(--card-color);
+}
+
+.wb-card-photo-wrap.is-fallback .wb-card-fallback-glyph {
+  display: block;
+}
+
+.wb-card-name {
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.wb-card-tag {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+/* Luminous Aesthetic CTA */
+.wb-cta {
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  padding: 14px 48px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 85%, #fff);
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, rgba(28, 28, 36, 0.9)) 0%, rgba(12, 12, 16, 0.96) 100%);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--accent) 42%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.3s ease,
+              opacity 0.25s ease;
+}
+
+.wb-cta:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.025);
+  box-shadow: 0 0 48px color-mix(in srgb, var(--accent) 62%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.wb-cta:disabled {
+  opacity: 0.30;
+  cursor: not-allowed;
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: none;
+}
+
+/* ---------------- Screen 2: WebGL Canvas & Minimal Frosted HUD ---------------- */
+.wb-canvas-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  touch-action: none;
+  transition: opacity 0.65s ease;
+}
+
+.wb-canvas-wrap.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.wb-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  max-width: 100vw;
+  max-height: 100vh;
+  overflow: hidden;
+  padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+
+.wb-hud-top,
+.wb-hud-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.wb-hud-bottom {
+  flex-wrap: nowrap;
+}
+
+.wb-hud-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+.wb-btn {
+  appearance: none;
+  background: rgba(12, 12, 16, 0.62);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  padding: 8px 15px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+}
+
+.wb-btn:hover {
+  background: rgba(28, 28, 36, 0.85);
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+.wb-btn.is-on,
+.wb-btn-primary {
+  border-color: color-mix(in srgb, var(--accent) 85%, #fff);
+  color: #fff;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 36%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.wb-pill {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: rgba(12, 12, 16, 0.56);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-hint {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.42);
+  background: rgba(8, 8, 12, 0.55);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 6px 14px;
+  border-radius: 999px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 740px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-zoom-bar {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(12, 12, 16, 0.68);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  pointer-events: auto;
+}
+
+.wb-zbtn {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1rem;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s ease;
+}
+
+.wb-zbtn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.wb-zreset {
+  width: auto;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.wb-zreadout {
+  min-width: 44px;
+  text-align: center;
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-debug {
+  position: fixed;
+  left: 18px;
+  bottom: 60px;
+  display: flex;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.78);
+  border: 1px solid rgba(0, 255, 160, 0.35);
+  color: #7dffb3;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+}
+
+@media (max-width: 760px) {
+  .wb-input-screen {
+    padding: max(20px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+    align-items: center;
+  }
+  .wb-shell {
+    gap: 20px;
+  }
+  .wb-title {
+    font-size: clamp(2.2rem, 11vw, 3rem);
+  }
+  .wb-sub {
+    font-size: 0.86rem;
+    margin-top: 8px;
+  }
+  .wb-input-box {
+    padding: 5px 14px 5px 18px;
+  }
+  .wb-input-box input {
+    font-size: 1.08rem;
+  }
+  /* Keep all 3 flower cards visible together on portrait phones */
+  .wb-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .wb-card {
+    padding: 12px 6px 10px;
+    border-radius: 16px;
+    gap: 7px;
+  }
+  .wb-card-photo-wrap {
+    width: clamp(68px, 22vw, 96px);
+    height: clamp(68px, 22vw, 96px);
+    border-radius: 12px;
+  }
+  .wb-card-photo {
+    width: 92%;
+    height: 92%;
+  }
+  .wb-card-name {
+    font-size: 0.92rem;
+  }
+  .wb-card-tag {
+    font-size: 0.54rem;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .wb-cta {
+    width: 100%;
+    max-width: 300px;
+    padding: 13px 28px;
+    font-size: 1.18rem;
+  }
+
+  /* Compact 2-row phone HUD so buttons never overlap the bloom */
+  .wb-hud {
+    padding: max(10px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom));
+  }
+  .wb-hud-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .wb-hud-group {
+    justify-content: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .wb-hud-bottom {
+    justify-content: center;
+  }
+  .wb-hint {
+    display: none;
+  }
+  .wb-btn {
+    min-height: 32px;
+    padding: 5px 9px;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+  .wb-pill {
+    padding: 5px 8px;
+    font-size: 0.62rem;
+    white-space: nowrap;
+  }
+  .wb-zbtn {
+    width: 36px;
+    height: 36px;
+    font-size: 1.15rem;
+  }
+  .wb-zreset {
+    padding: 0 12px;
+  }
+  .wb-debug {
+    left: 10px;
+    bottom: 62px;
+    font-size: 0.66rem;
+  }
+}

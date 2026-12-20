@@ -1,0 +1,12 @@
+{
+  "name": "wordbloom",
+  "version": "1.0.0",
+  "description": "WordBloom — Living Typography Flowers",
+  "type": "module",
+  "scripts": {
+    "dev": "npm --prefix wordbloom run dev",
+    "build": "npm --prefix wordbloom run build",
+    "build:single": "npm --prefix wordbloom run build:single",
+    "start": "npm --prefix wordbloom run dev"
+  }
+}
