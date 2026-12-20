@@ -12,8 +12,13 @@ export default function App() {
   const debugMode = params.has('debug')
   const urlFlower = params.get('flower')
   const urlText = params.get('text')
+  const isInitialShared = params.has('share') || (!!urlFlower && !!urlText && !params.has('debug') && !params.has('seek'))
+  const urlSwayOff = params.get('sway') === '0'
+  const urlReflectOn = params.get('reflect') === '1'
 
   const [screen, setScreen] = useState(urlFlower && urlText ? 'canvas' : 'input')
+  const [isSharedView, setIsSharedView] = useState(isInitialShared)
+  const [shareToast, setShareToast] = useState('')
   const [inputText, setInputText] = useState(urlText || '')
   const [selectedId, setSelectedId] = useState(urlFlower && FLOWER_BY_ID[urlFlower] ? urlFlower : null)
   const [manifest, setManifest] = useState({})
@@ -23,8 +28,8 @@ export default function App() {
 
   const [sceneData, setSceneData] = useState(null)
   const [playId, setPlayId] = useState(0)
-  const [swayOn, setSwayOn] = useState(true)
-  const [reflectionOn, setReflectionOn] = useState(false)
+  const [swayOn, setSwayOn] = useState(!urlSwayOff)
+  const [reflectionOn, setReflectionOn] = useState(urlReflectOn)
   const [audioOn, setAudioOn] = useState(false)
   const [zoomVal, setZoomVal] = useState(1)
   const [debugStats, setDebugStats] = useState(null)
@@ -75,6 +80,14 @@ export default function App() {
       setPlayId((n) => n + 1)
       setZoomVal(1)
       setScreen('canvas')
+      // Update URL cleanly when created interactively (not when already loading a URL param)
+      if (!overrideDensity && !params.has('seek') && !params.has('debug')) {
+        const next = new URL(window.location.href)
+        next.search = ''
+        next.searchParams.set('flower', flowerId)
+        next.searchParams.set('text', clean)
+        window.history.replaceState({}, '', next.pathname + next.search)
+      }
     } finally {
       setBuilding(false)
     }
@@ -96,15 +109,60 @@ export default function App() {
 
   const handleBack = useCallback(() => {
     if (screen !== 'canvas') return
-    if (sceneApiRef.current?.reverse) {
-      sceneApiRef.current.reverse(() => {
-        setScreen('input')
-        setTimeout(() => inputRef.current?.focus(), 60)
-      })
-    } else {
+    const goInput = () => {
+      // Clear shared link params so the user starts fresh when creating their own flower
+      if (isSharedView) {
+        setInputText('')
+        setSelectedId(null)
+        setIsSharedView(false)
+      }
+      window.history.replaceState({}, '', window.location.pathname)
       setScreen('input')
+      setTimeout(() => inputRef.current?.focus(), 60)
     }
-  }, [screen])
+    if (sceneApiRef.current?.reverse) {
+      sceneApiRef.current.reverse(goInput)
+    } else {
+      goInput()
+    }
+  }, [screen, isSharedView])
+
+  const toastTimerRef = useRef(null)
+  const showToast = useCallback((msg) => {
+    setShareToast(msg)
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = setTimeout(() => setShareToast(''), 2600)
+  }, [])
+
+  const handleShare = useCallback(async () => {
+    if (!sceneData) return
+    const url = new URL(window.location.href)
+    url.search = ''
+    url.searchParams.set('flower', sceneData.flowerId)
+    url.searchParams.set('text', sceneData.phrase)
+    if (!swayOn) url.searchParams.set('sway', '0')
+    if (reflectionOn) url.searchParams.set('reflect', '1')
+    url.searchParams.set('share', '1')
+    const shareUrl = url.toString()
+
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(shareUrl)
+      } else {
+        const ta = document.createElement('textarea')
+        ta.value = shareUrl
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+      }
+      showToast('Share link copied! Paste it anywhere.')
+    } catch {
+      window.prompt('Copy your WordBloom share link:', shareUrl)
+    }
+  }, [sceneData, swayOn, reflectionOn, showToast])
 
   const handleReplay = useCallback(() => {
     if (screen !== 'canvas') return
@@ -257,8 +315,13 @@ export default function App() {
           <div className="wb-hud">
             <div className="wb-hud-top">
               <div className="wb-hud-group">
-                <button type="button" className="wb-btn" onClick={handleBack} title="Reverse & return (Esc)">
-                  ← Create Another
+                <button
+                  type="button"
+                  className={`wb-btn ${isSharedView ? 'wb-btn-primary' : ''}`}
+                  onClick={handleBack}
+                  title="Reverse & return (Esc)"
+                >
+                  {isSharedView ? 'Create Your Own Flower ✿' : '← Create Another'}
                 </button>
                 <button type="button" className="wb-btn" onClick={handleReplay} title="Replay animation (R)">
                   ↻ Replay
@@ -293,13 +356,27 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  className="wb-btn wb-btn-share"
+                  onClick={handleShare}
+                  title="Copy shareable link to this flower"
+                >
+                  {shareToast ? '✓ Copied!' : '↗ Share Link'}
+                </button>
+                <button
+                  type="button"
                   className="wb-btn wb-btn-primary"
                   onClick={() => sceneApiRef.current?.exportPNG?.()}
                 >
-                  ↓ Download PNG
+                  ↓ PNG
                 </button>
               </div>
             </div>
+
+            {shareToast && (
+              <div className="wb-toast" role="status" aria-live="polite">
+                {shareToast}
+              </div>
+            )}
 
             <div className="wb-hud-bottom">
               <div className="wb-hint">

@@ -407,6 +407,44 @@ body,
               inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
+.wb-btn-share {
+  border-color: color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.25));
+  background: color-mix(in srgb, var(--accent) 16%, rgba(12, 12, 16, 0.72));
+  color: #fff;
+}
+
+.wb-btn-share:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.wb-toast {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(14, 14, 20, 0.90);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, #fff);
+  color: #fff;
+  font-size: 0.80rem;
+  letter-spacing: 0.03em;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75),
+              0 0 24px color-mix(in srgb, var(--accent) 36%, transparent);
+  pointer-events: none;
+  z-index: 40;
+  white-space: nowrap;
+  animation: wb-toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes wb-toast-in {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
 .wb-pill {
   font-size: 0.72rem;
   letter-spacing: 0.06em;
@@ -570,7 +608,13 @@ body,
   .wb-hud-group {
     justify-content: center;
     gap: 5px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+  }
+  .wb-toast {
+    top: auto;
+    bottom: 70px;
+    font-size: 0.74rem;
+    padding: 8px 16px;
   }
   .wb-hud-bottom {
     justify-content: center;
@@ -584,7 +628,45 @@ body,
     font-size: 0.68rem;
     white-space: nowrap;
   }
-  .wb-pill {
+  .wb-btn-share {
+  border-color: color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.25));
+  background: color-mix(in srgb, var(--accent) 16%, rgba(12, 12, 16, 0.72));
+  color: #fff;
+}
+
+.wb-btn-share:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.wb-toast {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(14, 14, 20, 0.90);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, #fff);
+  color: #fff;
+  font-size: 0.80rem;
+  letter-spacing: 0.03em;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75),
+              0 0 24px color-mix(in srgb, var(--accent) 36%, transparent);
+  pointer-events: none;
+  z-index: 40;
+  white-space: nowrap;
+  animation: wb-toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes wb-toast-in {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.wb-pill {
     padding: 5px 8px;
     font-size: 0.62rem;
     white-space: nowrap;
