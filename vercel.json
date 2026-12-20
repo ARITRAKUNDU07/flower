@@ -11,7 +11,8 @@
     "legacy": {
       "root": ".",
       "runtime": "node",
-      "entrypoint": "server.js"
+      "entrypoint": "server.js",
+      "buildCommand": "echo no build needed"
     }
   },
   "rewrites": [
