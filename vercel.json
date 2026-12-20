@@ -1,8 +1,25 @@
 {
-  "installCommand": "npm --prefix wordbloom install",
-  "buildCommand": "npm --prefix wordbloom run build",
-  "outputDirectory": "wordbloom/dist",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "wordbloom": {
+      "root": "wordbloom",
+      "framework": "vite",
+      "installCommand": "npm install",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist"
+    },
+    "legacy": {
+      "root": ".",
+      "runtime": "node",
+      "entrypoint": "server.js"
+    }
+  },
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "wordbloom"
+      }
+    }
   ]
 }
