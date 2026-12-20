@@ -1,0 +1,8 @@
+{
+  "installCommand": "npm --prefix wordbloom install",
+  "buildCommand": "npm --prefix wordbloom run build",
+  "outputDirectory": "wordbloom/dist",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+wordbloom/node_modules/
+
+# Build outputs
+dist/
+dist-single/
+wordbloom/dist/
+wordbloom/dist-single/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
