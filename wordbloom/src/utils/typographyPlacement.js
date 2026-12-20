@@ -83,6 +83,7 @@ export function layLine(
     maxH = 0.044,
     gap = 0.14,
     maxAspectCap = 6.0,
+    forceFit = false,
     hScale = () => 1,
     decorate,
   }
@@ -104,19 +105,29 @@ export function layLine(
   while (t < t1 && guard++ < 600) {
     const sp = speed(t)
     if (!isFinite(sp) || sp < 1e-5) break
-    const h = heightAt(t) * (0.92 + rnd() * 0.16)
+    let h = heightAt(t) * (0.92 + rnd() * 0.16)
     if (h < minH * 0.85) {
       t += (minH * 1.8) / sp
       continue
     }
     const remainLen = (t1 - t) * sp
-    const ph = picker.next(Math.min(maxAspectCap, remainLen / h))
+    let ph = picker.next(Math.min(maxAspectCap, remainLen / h))
+    if (!ph && forceFit && picker.sortedAsc[0]) {
+      ph = picker.sortedAsc[0]
+      h = Math.min(h, Math.max(minH * 0.55, remainLen / Math.max(0.25, ph.aspect)))
+    }
     if (!ph) break
     const len = ph.aspect * h
     let dt = len / sp
     const midSp = speed(Math.min(t1, t + dt * 0.5))
     if (isFinite(midSp) && midSp > 1e-5) dt = len / midSp
-    if (t + dt > t1 + 1e-4) break
+    if (t + dt > t1 + 1e-4) {
+      if (forceFit && guard === 1) {
+        dt = Math.max(1e-4, t1 - t)
+      } else {
+        break
+      }
+    }
     pushWord(ctx, { S, line, ta: t, tb: t + dt, h, ph, decorate })
     t += dt + (gap * h) / Math.max(sp, midSp || sp)
   }

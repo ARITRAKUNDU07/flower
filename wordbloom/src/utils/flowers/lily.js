@@ -285,7 +285,7 @@ export function buildLily(_rgba, _W, _H, _spec, entries, density = 1, seed = 11)
     }
     layLine(ctx, {
       S: coreS, line: (t) => [t, 0], t0: 0, t1: 0.98,
-      minH: 0.008, maxH: 0.014, maxAspectCap: 2.8, hScale: () => 0.012, gap: 0.02,
+      minH: 0.008, maxH: 0.014, maxAspectCap: 12, forceFit: true, hScale: () => 0.012, gap: 0.02,
       decorate: (w) => {
         const c = toLinear(lerpColor(LILY_THROAT, clamp(0.25 + ring * 0.16, 0, 1)), 1.05)
         Object.assign(w, {
@@ -333,7 +333,7 @@ export function buildLily(_rgba, _W, _H, _spec, entries, density = 1, seed = 11)
       }
       layLine(ctx, {
         S: filS, line: (t) => [t, 0], t0: 0.0, t1: 0.99,
-        minH: 0.011, maxH: 0.018, maxAspectCap: 3.6, hScale: () => 0.015, gap: 0.012,
+        minH: 0.011, maxH: 0.018, maxAspectCap: 16, forceFit: true, hScale: () => 0.015, gap: 0.012,
         decorate: (w) => {
           const c = toLinear(lerpColor(FILAMENT_PAL, w.tc), 1.24)
           Object.assign(w, {
@@ -374,7 +374,7 @@ export function buildLily(_rgba, _W, _H, _spec, entries, density = 1, seed = 11)
       }
       layLine(ctx, {
         S: anthS, line: (t) => [t, 0], t0: 0.0, t1: 1.0,
-        minH: 0.015, maxH: 0.024, maxAspectCap: 2.6, hScale: () => 0.021, gap: 0.008,
+        minH: 0.015, maxH: 0.024, maxAspectCap: 16, forceFit: true, hScale: () => 0.021, gap: 0.008,
         decorate: (w) => {
           const lit = Math.sin(sa) * 0.5 + 0.5
           const col = lit < 0.3 ? ANTHER_SHADOW : lit > 0.7 ? ANTHER_BRIGHT : ANTHER_BODY
@@ -402,7 +402,7 @@ export function buildLily(_rgba, _W, _H, _spec, entries, density = 1, seed = 11)
     }
     layLine(ctx, {
       S: styleS, line: (t) => [t, 0], t0: 0.0, t1: 0.98,
-      minH: 0.011, maxH: 0.018, maxAspectCap: 3.4, hScale: () => 0.016, gap: 0.012,
+      minH: 0.011, maxH: 0.018, maxAspectCap: 16, forceFit: true, hScale: () => 0.016, gap: 0.012,
       decorate: (w) => {
         const c = toLinear(lerpColor(STYLE_PAL, w.tc), 1.18)
         Object.assign(w, {
@@ -428,7 +428,7 @@ export function buildLily(_rgba, _W, _H, _spec, entries, density = 1, seed = 11)
     }
     layLine(ctx, {
       S: stigS, line: (t) => [t, 0], t0: 0, t1: 0.98,
-      minH: 0.010, maxH: 0.016, maxAspectCap: 2.6, hScale: () => 0.014, gap: 0.012,
+      minH: 0.010, maxH: 0.016, maxAspectCap: 16, forceFit: true, hScale: () => 0.014, gap: 0.012,
       decorate: (w) => {
         const c = toLinear(ri < 2 ? stigLite : stigDark, 1.18)
         Object.assign(w, {
